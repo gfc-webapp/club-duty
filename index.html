@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="部活動委員会" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>部活動委員会</title>
+  <link id="pwa-manifest" rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .fc .fc-toolbar-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .fc .fc-button-primary {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      font-size: 0.85rem;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.75rem;
+    }
+    .fc .fc-button-primary:hover {
+      background-color: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+    .fc .fc-button-primary:disabled {
+      background-color: #93c5fd;
+      border-color: #93c5fd;
+    }
+    .fc-daygrid-day {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .fc-daygrid-day:hover {
+      background-color: #eff6ff;
+    }
+    .fc-day-today {
+      background-color: #fefce8 !important;
+    }
+    .fc-event {
+      border-radius: 0.375rem;
+      padding: 2px 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      .fc .fc-toolbar {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .fc .fc-toolbar-title {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="calendar-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">部活動委員会 当番管理</h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="connection-badge" class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              ローカルモード（デモ）
+            </span>
+            <span class="text-xs text-slate-500 hidden sm:inline">日付をタップして当番を入力</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">同期</span>
+        </button>
+        <button id="btn-open-setup" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>GAS・通知設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Left: Calendar -->
+    <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5">
+      <div id="calendar"></div>
+    </section>
+
+    <!-- Right: Today's Status & iPad Web Push Notification Preview -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Today's Duty Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">本日の当番</span>
+          <span id="today-date-label" class="text-xs font-medium text-slate-500"></span>
+        </div>
+        <p id="today-duty-text" class="text-base font-bold text-slate-900 bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+          未登録
+        </p>
+        <button id="btn-edit-today" type="button" class="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 transition">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span>今日の当番を編集</span>
+        </button>
+      </div>
+
+      <!-- iPad Lock Screen Notification Preview (No App Required) -->
+      <div class="bg-slate-900 text-white rounded-2xl shadow-md p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-sky-400"></i>
+            <span class="text-xs font-semibold text-sky-300">iPad 待受通知 (アプリ不要・無料)</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Web Push</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- 8:00 Notification -->
+          <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
+            <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+              <span class="font-semibold text-white flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded bg-blue-500 inline-flex items-center justify-center text-[10px]">部</span>
+                部活動委員会
+              </span>
+              <span>08:00</span>
+            </div>
+            <p id="preview-800" class="text-xs text-slate-100 leading-relaxed"></p>
+          </div>
+
+          <!-- 12:40 Notification -->
+          <div class="bg-white/10 backdrop-blur rounded-xl p-3 border border-white/10">
+            <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+              <span class="font-semibold text-white flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded bg-blue-500 inline-flex items-center justify-center text-[10px]">部</span>
+                部活動委員会
+              </span>
+              <span>12:40</span>
+            </div>
+            <p id="preview-1240" class="text-xs text-slate-100 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-2">
+          <button id="btn-enable-push" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            <i data-lucide="bell-plus" class="w-3.5 h-3.5"></i>
+            <span>このiPadで待受通知を許可</span>
+          </button>
+          <button id="btn-test-notify" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>テスト通知を送信 / プレビュー</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Upcoming List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-4 h-4 text-blue-600"></i>
+          <span>直近の登録一覧</span>
+        </h2>
+        <ul id="upcoming-list" class="space-y-2 text-sm max-h-56 overflow-y-auto"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Date Input Modal -->
+  <div id="duty-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-xs font-semibold text-blue-600">当番入力</span>
+          <h3 id="modal-date-title" class="text-lg font-bold text-slate-900"></h3>
+        </div>
+        <button id="btn-close-duty-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="duty-form" class="space-y-4">
+        <div>
+          <label for="duty-input" class="block text-xs font-medium text-slate-700 mb-1.5">
+            当番の内容（通知の「今日の当番は〇〇です。」の〇〇部分）
+          </label>
+          <input id="duty-input" type="text" placeholder="例：バスケ部 1年 田中・佐藤" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm" />
+        </div>
+
+        <div>
+          <span class="block text-[11px] font-medium text-slate-500 mb-1.5">よく使うテンプレート</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="quick-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700" data-val="サッカー部 ボール管理">サッカー部 ボール管理</button>
+            <button type="button" class="quick-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700" data-val="バスケ部 体育館鍵・ボール">バスケ部 体育館鍵・ボール</button>
+            <button type="button" class="quick-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700" data-val="バレー部 空気入れ・点検">バレー部 空気入れ・点検</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button id="btn-delete-duty" type="button" class="px-3.5 py-2 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition hidden">
+            削除
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-cancel-duty" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+              キャンセル
+            </button>
+            <button id="btn-save-duty" type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+              保存する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Setup & Code Modal -->
+  <div id="setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">GAS・Supabase・アプリ不要iPad通知 設定ガイド</h3>
+          <p class="text-xs text-slate-500">App Storeのアプリ追加不要・完全無料（Safari「ホーム画面に追加」＋ Web Push Webhook）</p>
+        </div>
+        <button id="btn-close-setup-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Connection Inputs -->
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+          <h4 class="font-bold text-blue-950 flex items-center gap-1.5">
+            <i data-lucide="link" class="w-4 h-4 text-blue-600"></i>
+            <span>1. アプリ連携設定</span>
+          </h4>
+          <div>
+            <label for="gas-url-input" class="block text-xs font-medium text-slate-700 mb-1">
+              デプロイ済み GAS WebアプリURL（空欄の場合はローカルデモ動作）
+            </label>
+            <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="webhook-url-input" class="block text-xs font-medium text-slate-700 mb-1">
+              Supabase Edge Function Webhook URL（Web Push送信先）
+            </label>
+            <input id="webhook-url-input" type="url" placeholder="https://pqzypysixrqtyjfcmetw.supabase.co/functions/v1/send-push" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="vapid-key-input" class="block text-xs font-medium text-slate-700 mb-1">
+              VAPID 公開鍵（Web Push用）
+            </label>
+            <div class="flex gap-2">
+              <input id="vapid-key-input" type="text" placeholder="BEl62i..." class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:border-blue-500" />
+              <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold whitespace-nowrap">
+                保存＆同期
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Supabase SQL -->
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-bold text-slate-900">2. Supabase テーブル作成（SQL Editorで実行）</h4>
+            <button type="button" class="copy-code-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700" data-target="sql-code">コピー</button>
+          </div>
+          <pre id="sql-code" class="bg-slate-900 text-slate-100 rounded-lg p-3 text-xs overflow-x-auto leading-relaxed"></pre>
+        </div>
+
+        <!-- Step 3: Supabase Edge Function -->
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-bold text-slate-900">3. Supabase Edge Function（send-push / Webhook受信＆Web Push送信）</h4>
+            <button type="button" class="copy-code-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700" data-target="edge-code">コピー</button>
+          </div>
+          <p class="text-xs text-slate-600 mb-2">
+            SupabaseのSecretsに <code class="bg-slate-100 px-1 rounded">VAPID_PUBLIC_KEY</code> と <code class="bg-slate-100 px-1 rounded">VAPID_PRIVATE_KEY</code>（無料ツール <code class="bg-slate-100 px-1 rounded">npx web-push generate-vapid-keys</code> 等で生成）を設定してデプロイします。
+          </p>
+          <pre id="edge-code" class="bg-slate-900 text-slate-100 rounded-lg p-3 text-xs overflow-x-auto max-h-56 leading-relaxed"></pre>
+        </div>
+
+        <!-- Step 4: Service Worker -->
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-bold text-slate-900">4. Service Worker（sw.js をHTMLと同じフォルダに配置）</h4>
+            <button type="button" class="copy-code-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700" data-target="sw-code">コピー</button>
+          </div>
+          <pre id="sw-code" class="bg-slate-900 text-slate-100 rounded-lg p-3 text-xs overflow-x-auto leading-relaxed"></pre>
+        </div>
+
+        <!-- Step 5: GAS Code -->
+        <div class="border border-slate-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-bold text-slate-900">5. Google Apps Script（Code.gs に貼り付けてウェブアプリとしてデプロイ）</h4>
+            <button type="button" class="copy-code-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700" data-target="gas-code">コピー</button>
+          </div>
+          <p class="text-xs text-slate-600 mb-2">
+            貼り付け後、<code class="bg-slate-100 px-1 rounded">setupDailyTriggers</code> を1回実行すると毎日 <strong>8:00</strong> と <strong>12:40</strong> にWebhookが動きます。
+          </p>
+          <pre id="gas-code" class="bg-slate-900 text-slate-100 rounded-lg p-3 text-xs overflow-x-auto max-h-64 leading-relaxed"></pre>
+        </div>
+
+        <!-- Step 6: iPad Setup (No App) -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+          <h4 class="font-bold text-slate-900 mb-2">6. iPad 待受画面への通知設定（外部アプリ一切不要）</h4>
+          <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+            <li>このHTMLファイルと <code class="bg-white px-1 rounded border">sw.js</code> を GitHub Pages や Cloudflare Pages 等の無料HTTPSホスティングに置きます。</li>
+            <li>iPadの <strong>Safari</strong> でそのURLを開き、共有ボタン（□↑）→ <strong>「ホーム画面に追加」</strong>（名前は「部活動委員会」）をタップします。</li>
+            <li>ホーム画面に追加された「部活動委員会」アイコンから開き、<strong>「このiPadで待受通知を許可」</strong> を押して通知を許可します。</li>
+            <li>以降は外部アプリなしで、毎日8:00と12:40にiPadの待受画面へ「部活動委員会」として通知が届きます。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY_DATA = 'bukatsu_ball_duty_data_v1';
+      const STORAGE_KEY_GAS = 'bukatsu_gas_url_v1';
+      const STORAGE_KEY_WEBHOOK = 'bukatsu_webhook_url_v1';
+      const STORAGE_KEY_VAPID = 'bukatsu_vapid_key_v1';
+
+      const SUPABASE_URL = 'https://pqzypysixrqtyjfcmetw.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_4W7UFbM4H7DbhWmB1rTFeg_WyGEhqQp';
+      const SUPABASE_SECRET_KEY = 'sb_secret_3HGoCzE4LwARDpI-RwGT7w_N6LOywRr';
+      const DEFAULT_WEBHOOK_URL = SUPABASE_URL + '/functions/v1/send-push';
+
+      let calendar = null;
+      let selectedDate = null;
+      let dutyMap = {};
+      let gasUrl = '';
+      let webhookUrl = DEFAULT_WEBHOOK_URL;
+      let vapidPublicKey = '';
+
+      function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function addDaysStr(baseStr, offset) {
+        const parts = baseStr.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2] + offset);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function formatJapaneseDate(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return parts[0] + '年' + parts[1] + '月' + parts[2] + '日 (' + days[dt.getDay()] + ')';
+      }
+
+      function showToast(title, message, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-red-600 text-white' : (type === 'notif' ? 'bg-slate-900 text-white border border-sky-400/50' : 'bg-slate-800 text-white');
+        el.className = 'pointer-events-auto rounded-xl px-4 py-3 shadow-lg text-xs sm:text-sm transition-all ' + bg;
+        el.innerHTML = '<div class="font-bold mb-0.5">' + escapeHtml(title) + '</div><div class="opacity-90">' + escapeHtml(message) + '</div>';
+        container.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          setTimeout(function () { el.remove(); }, 250);
+        }, 4000);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+          outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+      }
+
+      function loadLocalState() {
+        try {
+          const savedGas = localStorage.getItem(STORAGE_KEY_GAS);
+          if (savedGas) gasUrl = savedGas;
+          const savedWebhook = localStorage.getItem(STORAGE_KEY_WEBHOOK);
+          if (savedWebhook) webhookUrl = savedWebhook;
+          const savedVapid = localStorage.getItem(STORAGE_KEY_VAPID);
+          if (savedVapid) vapidPublicKey = savedVapid;
+          const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+          if (savedData) {
+            dutyMap = JSON.parse(savedData) || {};
+          } else {
+            const today = getTodayStr();
+            dutyMap = {};
+            dutyMap[today] = 'バスケ部 1年 田中・佐藤';
+            dutyMap[addDaysStr(today, 1)] = 'サッカー部 2年 鈴木・高橋';
+            dutyMap[addDaysStr(today, 2)] = 'バレー部 1年 伊藤・渡辺';
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(dutyMap));
+          }
+        } catch (e) {
+          const today = getTodayStr();
+          dutyMap[today] = 'バスケ部 1年 田中・佐藤';
+        }
+      }
+
+      function saveLocalData() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(dutyMap));
+        } catch (e) {}
+      }
+
+      function updateConnectionBadge() {
+        const badge = document.getElementById('connection-badge');
+        if (gasUrl && gasUrl.startsWith('https://')) {
+          badge.className = 'inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>GAS・Supabase連携中';
+        } else {
+          badge.className = 'inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>ローカルモード（デモ）';
+        }
+      }
+
+      function renderFallbackCalendar() {
+        const calendarEl = document.getElementById('calendar');
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = getTodayStr();
+        const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+
+        let html = '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-bold text-slate-900">' + year + '年' + (month + 1) + '月</h2><span class="text-xs text-slate-500">日付をタップして入力</span></div>';
+        html += '<div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-500 mb-1">';
+        weekdays.forEach(function (w) { html += '<div class="py-1">' + w + '</div>'; });
+        html += '</div><div class="grid grid-cols-7 gap-1">';
+        for (let i = 0; i < firstDay; i++) {
+          html += '<div class="min-h-[76px] rounded-lg bg-slate-50/60"></div>';
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+          const duty = dutyMap[dateStr] || '';
+          const isToday = dateStr === todayStr;
+          html += '<button type="button" data-fallback-date="' + dateStr + '" class="min-h-[76px] p-1.5 rounded-lg border text-left flex flex-col justify-between transition ' +
+            (isToday ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200 hover:bg-blue-50') + '">' +
+            '<span class="text-xs font-bold ' + (isToday ? 'text-blue-700' : 'text-slate-700') + '">' + d + '</span>' +
+            (duty ? '<span class="text-[10px] leading-tight font-medium bg-blue-600 text-white rounded px-1 py-0.5 line-clamp-2 w-full">' + escapeHtml(duty) + '</span>' : '') +
+            '</button>';
+        }
+        html += '</div>';
+        calendarEl.innerHTML = html;
+        calendarEl.querySelectorAll('[data-fallback-date]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openDutyModal(btn.getAttribute('data-fallback-date'));
+          });
+        });
+      }
+
+      function renderCalendarEvents() {
+        if (!calendar) {
+          renderFallbackCalendar();
+          return;
+        }
+        calendar.removeAllEvents();
+        const events = Object.keys(dutyMap).sort().map(function (dateStr) {
+          return {
+            id: dateStr,
+            title: dutyMap[dateStr],
+            start: dateStr,
+            allDay: true,
+            backgroundColor: dateStr === getTodayStr() ? '#2563eb' : '#0284c7',
+            textColor: '#ffffff'
+          };
+        });
+        calendar.addEventSource(events);
+      }
+
+      function renderSidebar() {
+        const today = getTodayStr();
+        document.getElementById('today-date-label').textContent = formatJapaneseDate(today);
+        const todayContent = dutyMap[today] || '';
+        const todayEl = document.getElementById('today-duty-text');
+        todayEl.textContent = todayContent ? todayContent : '未登録（タップして入力）';
+
+        const msg800 = todayContent ? ('今日の当番は' + todayContent + 'です。') : '今日の当番は未登録です。';
+        const msg1240 = '再送：' + msg800;
+        document.getElementById('preview-800').textContent = msg800;
+        document.getElementById('preview-1240').textContent = msg1240;
+
+        const listEl = document.getElementById('upcoming-list');
+        const keys = Object.keys(dutyMap).filter(function (k) { return k >= today; }).sort().slice(0, 8);
+        if (keys.length === 0) {
+          listEl.innerHTML = '<li class="text-xs text-slate-400 py-2">予定されている当番はありません。</li>';
+        } else {
+          listEl.innerHTML = keys.map(function (k) {
+            const isToday = k === today;
+            return '<li class="flex items-start justify-between gap-2 p-2.5 rounded-xl border ' + (isToday ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-100') + ' cursor-pointer hover:border-blue-300 transition" data-date="' + k + '">' +
+              '<span class="text-xs font-semibold ' + (isToday ? 'text-blue-700' : 'text-slate-500') + ' whitespace-nowrap">' + k.slice(5).replace('-', '/') + '</span>' +
+              '<span class="text-xs font-medium text-slate-800 text-right flex-1">' + escapeHtml(dutyMap[k]) + '</span>' +
+              '</li>';
+          }).join('');
+        }
+      }
+
+      function openDutyModal(dateStr) {
+        selectedDate = dateStr;
+        document.getElementById('modal-date-title').textContent = formatJapaneseDate(dateStr);
+        const current = dutyMap[dateStr] || '';
+        const input = document.getElementById('duty-input');
+        input.value = current;
+        const delBtn = document.getElementById('btn-delete-duty');
+        if (current) {
+          delBtn.classList.remove('hidden');
+        } else {
+          delBtn.classList.add('hidden');
+        }
+        const modal = document.getElementById('duty-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(function () { input.focus(); }, 50);
+      }
+
+      function closeDutyModal() {
+        const modal = document.getElementById('duty-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      async function fetchFromGas() {
+        if (!gasUrl || !gasUrl.startsWith('https://')) return;
+        try {
+          const res = await fetch(gasUrl);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json && json.ok && Array.isArray(json.data)) {
+            const nextMap = {};
+            json.data.forEach(function (row) {
+              if (row.date && row.content) {
+                nextMap[String(row.date).slice(0, 10)] = row.content;
+              }
+            });
+            dutyMap = nextMap;
+            saveLocalData();
+            renderCalendarEvents();
+            renderSidebar();
+            showToast('同期完了', 'Supabaseから最新データを取得しました。', 'info');
+          } else {
+            throw new Error(json && json.error ? json.error : '不正なレスポンス');
+          }
+        } catch (err) {
+          showToast('同期エラー', 'GASからの取得に失敗しました: ' + err.message, 'error');
+        }
+      }
+
+      async function postToGas(payload) {
+        if (!gasUrl || !gasUrl.startsWith('https://')) return false;
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json || !json.ok) {
+          throw new Error(json && json.error ? json.error : '保存エラー');
+        }
+        return json;
+      }
+
+      async function saveDuty(dateStr, content) {
+        const trimmed = content.trim();
+        if (trimmed) {
+          dutyMap[dateStr] = trimmed;
+        } else {
+          delete dutyMap[dateStr];
+        }
+        saveLocalData();
+        renderCalendarEvents();
+        renderSidebar();
+        closeDutyModal();
+
+        if (gasUrl && gasUrl.startsWith('https://')) {
+          try {
+            await postToGas({ action: 'upsert', date: dateStr, content: trimmed });
+            showToast('保存完了', 'GAS経由でSupabase (ball_duty) に保存しました。', 'info');
+          } catch (err) {
+            showToast('Supabase保存エラー', err.message, 'error');
+          }
+        } else {
+          showToast('ローカル保存', 'デモモードで保存しました（GAS URLを設定するとSupabaseに保存されます）。', 'info');
+        }
+      }
+
+      async function enableWebPush() {
+        if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+          showToast('未対応環境', 'iPadのSafariで「ホーム画面に追加」したアプリから開いてください。', 'error');
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            showToast('通知が拒否されました', 'iPadの設定から通知を許可してください。', 'error');
+            return;
+          }
+          if (!vapidPublicKey) {
+            showToast('通知を許可しました', 'VAPID公開鍵を設定するとバックグラウンド待受通知が有効になります。', 'info');
+            return;
+          }
+          const reg = await navigator.serviceWorker.register('./sw.js');
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+          });
+          if (gasUrl && gasUrl.startsWith('https://')) {
+            await postToGas({ action: 'save_subscription', subscription: sub.toJSON() });
+            showToast('登録完了', 'このiPadの待受通知をSupabaseに登録しました。', 'info');
+          } else {
+            showToast('購読成功', 'GAS URLを設定するとSupabaseへ端末登録されます。', 'info');
+          }
+        } catch (err) {
+          showToast('通知設定案内', 'HTTPSホスティング＋ホーム画面追加後に有効化できます: ' + err.message, 'error');
+        }
+      }
+
+      function buildCodeSnippets() {
+        const sql = [
+          'CREATE TABLE IF NOT EXISTS public.ball_duty (',
+          '  date DATE PRIMARY KEY,',
+          '  content TEXT NOT NULL,',
+          '  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+          ');',
+          '',
+          'CREATE TABLE IF NOT EXISTS public.push_subscriptions (',
+          '  endpoint TEXT PRIMARY KEY,',
+          '  subscription JSONB NOT NULL,',
+          '  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()',
+          ');'
+        ].join('\n');
+
+        const edge = [
+          'import webpush from "npm:web-push@3.6.7";',
+          'import { createClient } from "npm:@supabase/supabase-js@2";',
+          '',
+          'webpush.setVapidDetails(',
+          '  "mailto:admin@example.com",',
+          '  Deno.env.get("VAPID_PUBLIC_KEY")!,',
+          '  Deno.env.get("VAPID_PRIVATE_KEY")!',
+          ');',
+          '',
+          'Deno.serve(async (req) => {',
+          '  const { title, body } = await req.json();',
+          '  const supabase = createClient(',
+          '    "' + SUPABASE_URL + '",',
+          '    "' + SUPABASE_SECRET_KEY + '"',
+          '  );',
+          '  const { data: subs } = await supabase.from("push_subscriptions").select("endpoint, subscription");',
+          '  const payload = JSON.stringify({ title: title || "部活動委員会", body });',
+          '  for (const row of subs ?? []) {',
+          '    try {',
+          '      await webpush.sendNotification(row.subscription, payload);',
+          '    } catch (err) {',
+          '      if (err.statusCode === 410 || err.statusCode === 404) {',
+          '        await supabase.from("push_subscriptions").delete().eq("endpoint", row.endpoint);',
+          '      }',
+          '    }',
+          '  }',
+          '  return new Response(JSON.stringify({ ok: true, count: subs?.length ?? 0 }), {',
+          '    headers: { "Content-Type": "application/json" }',
+          '  });',
+          '});'
+        ].join('\n');
+
+        const sw = [
+          'self.addEventListener("push", (event) => {',
+          '  const data = event.data ? event.data.json() : {};',
+          '  const title = data.title || "部活動委員会";',
+          '  const options = {',
+          '    body: data.body || "",',
+          '    tag: "bukatsu-duty"',
+          '  };',
+          '  event.waitUntil(self.registration.showNotification(title, options));',
+          '});'
+        ].join('\n');
+
+        const gas = [
+          'const SUPABASE_URL = "' + SUPABASE_URL + '";',
+          'const SUPABASE_PUBLISHABLE_KEY = "' + SUPABASE_PUBLISHABLE_KEY + '";',
+          'const SUPABASE_SECRET_KEY = "' + SUPABASE_SECRET_KEY + '";',
+          'const TABLE_NAME = "ball_duty";',
+          'const WEBHOOK_URL = "' + (webhookUrl || DEFAULT_WEBHOOK_URL) + '";',
+          '',
+          'function doGet(e) {',
+          '  try {',
+          '    const url = SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?select=date,content&order=date.asc";',
+          '    const res = UrlFetchApp.fetch(url, {',
+          '      method: "get",',
+          '      headers: {',
+          '        "apikey": SUPABASE_SECRET_KEY,',
+          '        "Authorization": "Bearer " + SUPABASE_SECRET_KEY',
+          '      },',
+          '      muteHttpExceptions: true',
+          '    });',
+          '    return jsonResponse({ ok: true, data: JSON.parse(res.getContentText()) });',
+          '  } catch (err) {',
+          '    return jsonResponse({ ok: false, error: err.message });',
+          '  }',
+          '}',
+          '',
+          'function doPost(e) {',
+          '  try {',
+          '    const body = JSON.parse(e.postData.contents);',
+          '    if (body.action === "test_notify") {',
+          '      sendMorningNotification();',
+          '      return jsonResponse({ ok: true });',
+          '    }',
+          '    if (body.action === "save_subscription" && body.subscription) {',
+          '      const subUrl = SUPABASE_URL + "/rest/v1/push_subscriptions?on_conflict=endpoint";',
+          '      UrlFetchApp.fetch(subUrl, {',
+          '        method: "post",',
+          '        contentType: "application/json",',
+          '        headers: {',
+          '          "apikey": SUPABASE_SECRET_KEY,',
+          '          "Authorization": "Bearer " + SUPABASE_SECRET_KEY,',
+          '          "Prefer": "resolution=merge-duplicates"',
+          '        },',
+          '        payload: JSON.stringify({ endpoint: body.subscription.endpoint, subscription: body.subscription })',
+          '      });',
+          '      return jsonResponse({ ok: true });',
+          '    }',
+          '    const date = body.date;',
+          '    const content = (body.content || "").trim();',
+          '    if (!content) {',
+          '      const delUrl = SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?date=eq." + encodeURIComponent(date);',
+          '      UrlFetchApp.fetch(delUrl, {',
+          '        method: "delete",',
+          '        headers: {',
+          '          "apikey": SUPABASE_SECRET_KEY,',
+          '          "Authorization": "Bearer " + SUPABASE_SECRET_KEY',
+          '        }',
+          '      });',
+          '      return jsonResponse({ ok: true, deleted: true });',
+          '    }',
+          '    const upsertUrl = SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?on_conflict=date";',
+          '    UrlFetchApp.fetch(upsertUrl, {',
+          '      method: "post",',
+          '      contentType: "application/json",',
+          '      headers: {',
+          '        "apikey": SUPABASE_SECRET_KEY,',
+          '        "Authorization": "Bearer " + SUPABASE_SECRET_KEY,',
+          '        "Prefer": "resolution=merge-duplicates,return=representation"',
+          '      },',
+          '      payload: JSON.stringify({ date: date, content: content, updated_at: new Date().toISOString() })',
+          '    });',
+          '    return jsonResponse({ ok: true });',
+          '  } catch (err) {',
+          '    return jsonResponse({ ok: false, error: err.message });',
+          '  }',
+          '}',
+          '',
+          'function getTodayDutyText() {',
+          '  const today = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd");',
+          '  const url = SUPABASE_URL + "/rest/v1/" + TABLE_NAME + "?date=eq." + today + "&select=content";',
+          '  const res = UrlFetchApp.fetch(url, {',
+          '    method: "get",',
+          '    headers: {',
+          '      "apikey": SUPABASE_SECRET_KEY,',
+          '      "Authorization": "Bearer " + SUPABASE_SECRET_KEY',
+          '    }',
+          '  });',
+          '  const rows = JSON.parse(res.getContentText());',
+          '  return (rows && rows.length > 0 && rows[0].content) ? rows[0].content : null;',
+          '}',
+          '',
+          'function callPushWebhook(message) {',
+          '  UrlFetchApp.fetch(WEBHOOK_URL, {',
+          '    method: "post",',
+          '    contentType: "application/json",',
+          '    headers: { "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY },',
+          '    payload: JSON.stringify({ title: "部活動委員会", body: message })',
+          '  });',
+          '}',
+          '',
+          'function sendMorningNotification() {',
+          '  const content = getTodayDutyText();',
+          '  if (!content) return;',
+          '  callPushWebhook("今日の当番は" + content + "です。");',
+          '  scheduleNextExact("sendMorningNotification", 8, 0);',
+          '}',
+          '',
+          'function sendAfternoonResendNotification() {',
+          '  const content = getTodayDutyText();',
+          '  if (!content) return;',
+          '  callPushWebhook("再送：今日の当番は" + content + "です。");',
+          '  scheduleNextExact("sendAfternoonResendNotification", 12, 40);',
+          '}',
+          '',
+          'function scheduleNextExact(fnName, hour, minute) {',
+          '  ScriptApp.getProjectTriggers().forEach(function (t) {',
+          '    if (t.getHandlerFunction() === fnName) ScriptApp.deleteTrigger(t);',
+          '  });',
+          '  const next = new Date();',
+          '  next.setHours(hour, minute, 0, 0);',
+          '  if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);',
+          '  ScriptApp.newTrigger(fnName).timeBased().at(next).create();',
+          '}',
+          '',
+          'function setupDailyTriggers() {',
+          '  scheduleNextExact("sendMorningNotification", 8, 0);',
+          '  scheduleNextExact("sendAfternoonResendNotification", 12, 40);',
+          '}',
+          '',
+          'function jsonResponse(obj) {',
+          '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+          '}'
+        ].join('\n');
+
+        document.getElementById('sql-code').textContent = sql;
+        document.getElementById('edge-code').textContent = edge;
+        document.getElementById('sw-code').textContent = sw;
+        document.getElementById('gas-code').textContent = gas;
+      }
+
+      function openSetupModal() {
+        document.getElementById('gas-url-input').value = gasUrl;
+        document.getElementById('webhook-url-input').value = webhookUrl;
+        document.getElementById('vapid-key-input').value = vapidPublicKey;
+        buildCodeSnippets();
+        const modal = document.getElementById('setup-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeSetupModal() {
+        const modal = document.getElementById('setup-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast('コピー完了', 'クリップボードにコピーしました。', 'info');
+          }).catch(function () {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('コピー完了', 'クリップボードにコピーしました。', 'info');
+        } catch (e) {
+          showToast('コピー失敗', '手動で選択してコピーしてください。', 'error');
+        }
+        ta.remove();
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        loadLocalState();
+        updateConnectionBadge();
+        renderSidebar();
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+
+        const calendarEl = document.getElementById('calendar');
+        if (window.FullCalendar) {
+          calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'ja',
+            height: 'auto',
+            headerToolbar: {
+              left: 'prev,next today',
+              center: 'title',
+              right: ''
+            },
+            buttonText: { today: '今日' },
+            dateClick: function (info) {
+              openDutyModal(info.dateStr);
+            },
+            eventClick: function (info) {
+              openDutyModal(info.event.startStr);
+            }
+          });
+          calendar.render();
+        }
+        renderCalendarEvents();
+
+        if (gasUrl && gasUrl.startsWith('https://')) {
+          fetchFromGas();
+        }
+
+        document.getElementById('btn-edit-today').addEventListener('click', function () {
+          openDutyModal(getTodayStr());
+        });
+
+        document.getElementById('upcoming-list').addEventListener('click', function (e) {
+          const item = e.target.closest('li[data-date]');
+          if (item) openDutyModal(item.getAttribute('data-date'));
+        });
+
+        document.getElementById('btn-close-duty-modal').addEventListener('click', closeDutyModal);
+        document.getElementById('btn-cancel-duty').addEventListener('click', closeDutyModal);
+
+        document.getElementById('duty-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!selectedDate) return;
+          saveDuty(selectedDate, document.getElementById('duty-input').value);
+        });
+
+        document.getElementById('btn-delete-duty').addEventListener('click', function () {
+          if (!selectedDate) return;
+          saveDuty(selectedDate, '');
+        });
+
+        document.querySelectorAll('.quick-chip').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            document.getElementById('duty-input').value = btn.getAttribute('data-val');
+          });
+        });
+
+        document.getElementById('btn-open-setup').addEventListener('click', openSetupModal);
+        document.getElementById('btn-close-setup-modal').addEventListener('click', closeSetupModal);
+
+        document.getElementById('btn-save-settings').addEventListener('click', function () {
+          gasUrl = document.getElementById('gas-url-input').value.trim();
+          webhookUrl = document.getElementById('webhook-url-input').value.trim() || DEFAULT_WEBHOOK_URL;
+          vapidPublicKey = document.getElementById('vapid-key-input').value.trim();
+          try {
+            localStorage.setItem(STORAGE_KEY_GAS, gasUrl);
+            localStorage.setItem(STORAGE_KEY_WEBHOOK, webhookUrl);
+            localStorage.setItem(STORAGE_KEY_VAPID, vapidPublicKey);
+          } catch (e) {}
+          updateConnectionBadge();
+          buildCodeSnippets();
+          if (gasUrl && gasUrl.startsWith('https://')) {
+            fetchFromGas();
+          } else {
+            showToast('設定保存', 'ローカルモードで動作します。', 'info');
+          }
+          closeSetupModal();
+        });
+
+        document.getElementById('btn-sync').addEventListener('click', function () {
+          if (gasUrl && gasUrl.startsWith('https://')) {
+            fetchFromGas();
+          } else {
+            showToast('ローカルモード', 'GAS URLを設定するとSupabaseと同期できます。', 'info');
+          }
+        });
+
+        document.getElementById('btn-enable-push').addEventListener('click', enableWebPush);
+
+        document.getElementById('btn-test-notify').addEventListener('click', async function () {
+          const todayContent = dutyMap[getTodayStr()] || '未登録';
+          if (gasUrl && gasUrl.startsWith('https://')) {
+            try {
+              await postToGas({ action: 'test_notify' });
+              showToast('テスト通知送信', 'Webhook経由で「今日の当番は' + todayContent + 'です。」を送信しました。', 'notif');
+            } catch (err) {
+              showToast('送信エラー', err.message, 'error');
+            }
+          } else {
+            showToast('部活動委員会（8:00通知プレビュー）', '今日の当番は' + todayContent + 'です。', 'notif');
+          }
+        });
+
+        document.querySelectorAll('.copy-code-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-target');
+            const text = document.getElementById(targetId).textContent;
+            copyText(text);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

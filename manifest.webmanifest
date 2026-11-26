@@ -1,0 +1,8 @@
+{
+  "name": "部活動委員会",
+  "short_name": "部活動委員会",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb"
+}
