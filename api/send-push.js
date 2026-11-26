@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     const { title, body } = req.body || {};
     const supabase = createClient(
       "https://pqzypysixrqtyjfcmetw.supabase.co",
-      "sb_secret_3HGoCzE4LwARDpI-RwGT7w_N6LOywRr"
+      process.env.SUPABASE_SECRET_KEY
     );
 
     const { data: subs, error } = await supabase
