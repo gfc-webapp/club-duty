@@ -630,7 +630,7 @@
 
       async function enableWebPush() {
         if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-          showToast('未対応環境', 'iPadのSafariで「ホーム画面に追加」したアプリから開いてください。', 'error');
+          showToast('未対応環境', 'iPadのSafariで「ホーム画面に追加」したアイコンから開いてください。', 'error');
           return;
         }
         try {
@@ -643,11 +643,19 @@
             showToast('通知を許可しました', 'VAPID公開鍵を設定するとバックグラウンド待受通知が有効になります。', 'info');
             return;
           }
-          const reg = await navigator.serviceWorker.register('./sw.js');
-          const sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
-          });
+          await navigator.serviceWorker.register('./sw.js');
+          const reg = await navigator.serviceWorker.ready;
+          if (!reg.pushManager) {
+            showToast('未対応環境', 'ホーム画面に追加した「部活動委員会」アイコンから開いてください。', 'error');
+            return;
+          }
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+            });
+          }
           if (gasUrl && gasUrl.startsWith('https://')) {
             await postToGas({ action: 'save_subscription', subscription: sub.toJSON() });
             showToast('登録完了', 'このiPadの待受通知をSupabaseに登録しました。', 'info');
@@ -655,7 +663,7 @@
             showToast('購読成功', 'GAS URLを設定するとSupabaseへ端末登録されます。', 'info');
           }
         } catch (err) {
-          showToast('通知設定案内', 'HTTPSホスティング＋ホーム画面追加後に有効化できます: ' + err.message, 'error');
+          showToast('通知設定エラー', err.name + ': ' + err.message, 'error');
         }
       }
 
