@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>男子ソフトテニス部 出欠・連絡</title>
+  <meta name="theme-color" content="#1b5e20" />
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #e8f5e9;
+      --danger: #c62828;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --border: #dce4de;
+      --text: #1c241e;
+      --muted: #5c6b60;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .meta {
+      font-size: 0.82rem;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+    .btn-push {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 62px;
+      z-index: 9;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      background: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+    .status-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-opt {
+      padding: 10px 4px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .status-opt.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #eceff1;
+      color: #263238;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .summary {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2ef;
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .notice-item {
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      background: #f9fbf9;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .notice-title { font-weight: 700; margin-bottom: 4px; }
+    .notice-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .ban-screen {
+      max-width: 480px;
+      margin: 60px auto;
+      background: #fff;
+      border: 2px solid var(--danger);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+    .msg { font-size: 0.85rem; margin-top: 8px; color: var(--primary); font-weight: 700; }
+    .err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <!-- 強制退出画面 -->
+  <div id="banScreen" class="ban-screen hidden">
+    <h2 style="color: var(--danger);">利用停止（強制退出）</h2>
+    <p>この端末は部長の判断によりアプリの利用が停止されています。</p>
+    <p style="font-size: 0.8rem; color: var(--muted);">端末ID: <span id="bannedDeviceIdText"></span></p>
+  </div>
+
+  <div id="appRoot">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>男子ソフトテニス部 出欠・連絡</h1>
+          <div class="meta" id="todayMeta">日付読み込み中...</div>
+        </div>
+        <button type="button" class="btn-push" id="enablePushBtn">通知をONにする</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="attendance">出欠確認</button>
+      <button type="button" class="tab-btn" data-tab="notices">連絡</button>
+      <button type="button" class="tab-btn" data-tab="captain">部長専用</button>
+    </nav>
+
+    <main>
+      <!-- 出欠タブ -->
+      <section id="tab-attendance">
+        <div class="card">
+          <h2>本日の出欠登録</h2>
+          <label for="memberName">氏名</label>
+          <input type="text" id="memberName" placeholder="例：山田 太郎" />
+
+          <label>出欠状況（4択）</label>
+          <div class="status-group" id="statusGroup">
+            <button type="button" class="status-opt selected" data-status="出席">出席</button>
+            <button type="button" class="status-opt" data-status="欠席">欠席</button>
+            <button type="button" class="status-opt" data-status="遅刻">遅刻</button>
+            <button type="button" class="status-opt" data-status="早退">早退</button>
+          </div>
+
+          <label for="statusReason">理由・到着予定時刻など（欠席・遅刻・早退時は記入推奨）</label>
+          <input type="text" id="statusReason" placeholder="例：委員会のため16:30到着 / 体調不良のため" />
+
+          <button type="button" class="btn-primary" id="submitAttendanceBtn">出欠を送信（部長へ通知）</button>
+          <div id="attendanceMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>本日の出欠一覧</h2>
+          <div class="summary" id="attendanceSummary"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>氏名</th>
+                <th>状態</th>
+                <th>理由・備考</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 連絡タブ（閲覧は全員・投稿は部長のみ） -->
+      <section id="tab-notices" class="hidden">
+        <div class="card">
+          <h2>練習内容・諸連絡</h2>
+          <div id="noticesList"></div>
+        </div>
+      </section>
+
+      <!-- 部長専用タブ（パスワード 4811） -->
+      <section id="tab-captain" class="hidden">
+        <div class="card" id="captainAuthCard">
+          <h2>部長認証</h2>
+          <label for="captainPass">部長パスワード</label>
+          <input type="password" id="captainPass" placeholder="パスワードを入力" />
+          <button type="button" class="btn-primary" id="captainLoginBtn">部長メニューを開く</button>
+          <div id="captainAuthMsg" class="msg err"></div>
+        </div>
+
+        <div id="captainPanel" class="hidden">
+          <div class="card">
+            <h2>練習内容・諸連絡の投稿（部員全員へPush通知）</h2>
+            <label for="noticeTitle">件名</label>
+            <input type="text" id="noticeTitle" placeholder="例：明日の練習メニュー・持ち物" />
+
+            <label for="noticeContent">連絡内容</label>
+            <textarea id="noticeContent" rows="4" placeholder="練習時間、コート場所、諸連絡などを入力"></textarea>
+
+            <button type="button" class="btn-primary" id="postNoticeBtn">連絡を投稿して全員に通知</button>
+            <div id="noticePostMsg" class="msg"></div>
+          </div>
+
+          <div class="card">
+            <h2>部員管理（強制退出）</h2>
+            <p style="font-size: 0.85rem; color: var(--muted);">
+              不適切な行為を行った部員の端末を強制退出させます。
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>氏名</th>
+                  <th>状態</th>
+                  <th>端末ID</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="captainMemberBody"></tbody>
+            </table>
+
+            <h3 style="margin-top: 20px; font-size: 0.95rem;">強制退出中の端末一覧</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>氏名</th>
+                  <th>端末ID</th>
+                  <th>日時</th>
+                  <th>解除</th>
+                </tr>
+              </thead>
+              <tbody id="bannedListBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // 既存 index.html で使用している VAPID 公開鍵を設定してください
+    const VAPID_PUBLIC_KEY = '';
+
+    const DEVICE_ID_KEY = 'tennis_device_id_v1';
+    const MEMBER_NAME_KEY = 'tennis_member_name_v1';
+    const CAPTAIN_PASS_KEY = 'tennis_captain_pass_v1';
+
+    let selectedStatus = '出席';
+    let captainPassword = sessionStorage.getItem(CAPTAIN_PASS_KEY) || '';
+    let latestAttendance = [];
+    let latestBannedList = [];
+
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 12));
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    }
+
+    const deviceId = getDeviceId();
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function apiGet(params) {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch('/api/gas?' + qs);
+      return res.json();
+    }
+
+    async function apiPost(body) {
+      const res = await fetch('/api/gas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return res.json();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['attendance', 'notices', 'captain'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'captain' && captainPassword) {
+        loadCaptainData();
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.status-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.status-opt').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedStatus = btn.dataset.status;
+      });
+    });
+
+    function renderAttendance(list) {
+      latestAttendance = list || [];
+      const counts = { '出席': 0, '欠席': 0, '遅刻': 0, '早退': 0 };
+      latestAttendance.forEach((row) => {
+        if (counts[row.status] !== undefined) counts[row.status]++;
+      });
+
+      document.getElementById('attendanceSummary').innerHTML =
+        `<span class="badge">出席: ${counts['出席']}</span>` +
+        `<span class="badge">欠席: ${counts['欠席']}</span>` +
+        `<span class="badge">遅刻: ${counts['遅刻']}</span>` +
+        `<span class="badge">早退: ${counts['早退']}</span>`;
+
+      const tbody = document.getElementById('attendanceTableBody');
+      if (!latestAttendance.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted);">本日の登録はまだありません</td></tr>';
+        return;
+      }
+      tbody.innerHTML = latestAttendance.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.name)}</td>
+          <td><strong>${escapeHtml(r.status)}</strong></td>
+          <td>${escapeHtml(r.reason)}</td>
+        </tr>
+      `).join('');
+
+      if (captainPassword) {
+        renderCaptainTables();
+      }
+    }
+
+    function renderNotices(list) {
+      const container = document.getElementById('noticesList');
+      if (!list || !list.length) {
+        container.innerHTML = '<p style="color:var(--muted);">連絡事項はまだありません。</p>';
+        return;
+      }
+      container.innerHTML = list.map((n) => `
+        <div class="notice-item">
+          <div class="notice-title">${escapeHtml(n.title)}</div>
+          <div class="notice-meta">${escapeHtml(n.date)} / ${escapeHtml(n.created_at)}</div>
+          <div>${escapeHtml(n.content).replace(/\n/g, '<br>')}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderCaptainTables() {
+      const bannedSet = new Set(latestBannedList.map((b) => b.device_id));
+      const memberBody = document.getElementById('captainMemberBody');
+
+      if (!latestAttendance.length) {
+        memberBody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">本日の部員データなし</td></tr>';
+      } else {
+        memberBody.innerHTML = latestAttendance.map((r) => {
+          const isBanned = bannedSet.has(r.device_id);
+          return `
+            <tr>
+              <td>${escapeHtml(r.name)}</td>
+              <td>${escapeHtml(r.status)}</td>
+              <td style="font-size:0.75rem;">${escapeHtml(r.device_id)}</td>
+              <td>
+                ${isBanned
+                  ? '<span style="color:var(--danger);font-weight:700;">退出済</span>'
+                  : `<button type="button" class="btn-danger" onclick="banMember('${escapeHtml(r.device_id)}', '${escapeHtml(r.name)}')">強制退出</button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const bannedBody = document.getElementById('bannedListBody');
+      if (!latestBannedList.length) {
+        bannedBody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">強制退出中の端末はありません</td></tr>';
+      } else {
+        bannedBody.innerHTML = latestBannedList.map((b) => `
+          <tr>
+            <td>${escapeHtml(b.name)}</td>
+            <td style="font-size:0.75rem;">${escapeHtml(b.device_id)}</td>
+            <td style="font-size:0.78rem;">${escapeHtml(b.banned_at)}</td>
+            <td>
+              <button type="button" class="btn-secondary" onclick="unbanMember('${escapeHtml(b.device_id)}')">解除</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    window.banMember = async function(targetDeviceId, targetName) {
+      if (!captainPassword) return;
+      if (!confirm(`${targetName || targetDeviceId} を強制退出させますか？`)) return;
+      const res = await apiPost({
+        action: 'banDevice',
+        password: captainPassword,
+        targetDeviceId,
+        targetName
+      });
+      if (res.ok) {
+        latestBannedList = res.bannedList || [];
+        renderCaptainTables();
+      } else {
+        alert(res.error || '強制退出に失敗しました');
+      }
+    };
+
+    window.unbanMember = async function(targetDeviceId) {
+      if (!captainPassword) return;
+      const res = await apiPost({
+        action: 'unbanDevice',
+        password: captainPassword,
+        targetDeviceId
+      });
+      if (res.ok) {
+        latestBannedList = res.bannedList || [];
+        renderCaptainTables();
+      } else {
+        alert(res.error || '解除に失敗しました');
+      }
+    };
+
+    document.getElementById('submitAttendanceBtn').addEventListener('click', async () => {
+      const nameInput = document.getElementById('memberName');
+      const reasonInput = document.getElementById('statusReason');
+      const msgEl = document.getElementById('attendanceMsg');
+      const name = nameInput.value.trim();
+      const reason = reasonInput.value.trim();
+
+      if (!name) {
+        msgEl.textContent = '氏名を入力してください。';
+        msgEl.classList.add('err');
+        return;
+      }
+
+      localStorage.setItem(MEMBER_NAME_KEY, name);
+      msgEl.classList.remove('err');
+      msgEl.textContent = '送信中...';
+
+      const res = await apiPost({
+        action: 'submitAttendance',
+        deviceId,
+        name,
+        status: selectedStatus,
+        reason
+      });
+
+      if (res.banned) {
+        showBanScreen();
+        return;
+      }
+
+      if (res.ok) {
+        msgEl.textContent = `${name} さんの「${selectedStatus}」を登録し、部長へ通知しました。`;
+        renderAttendance(res.attendance);
+      } else {
+        msgEl.textContent = res.error || '送信に失敗しました。';
+        msgEl.classList.add('err');
+      }
+    });
+
+    document.getElementById('captainLoginBtn').addEventListener('click', async () => {
+      const pass = document.getElementById('captainPass').value;
+      const errEl = document.getElementById('captainAuthMsg');
+      const res = await apiPost({ action: 'verifyCaptain', password: pass });
+      if (res.ok) {
+        captainPassword = pass;
+        sessionStorage.setItem(CAPTAIN_PASS_KEY, pass);
+        errEl.textContent = '';
+        document.getElementById('captainAuthCard').classList.add('hidden');
+        document.getElementById('captainPanel').classList.remove('hidden');
+        await loadCaptainData();
+      } else {
+        errEl.textContent = res.error || '認証に失敗しました。';
+      }
+    });
+
+    async function loadCaptainData() {
+      const res = await apiPost({ action: 'adminGetData', password: captainPassword });
+      if (res.ok) {
+        document.getElementById('captainAuthCard').classList.add('hidden');
+        document.getElementById('captainPanel').classList.remove('hidden');
+        latestAttendance = res.attendance || [];
+        latestBannedList = res.bannedList || [];
+        renderCaptainTables();
+      }
+    }
+
+    document.getElementById('postNoticeBtn').addEventListener('click', async () => {
+      const title = document.getElementById('noticeTitle').value.trim();
+      const content = document.getElementById('noticeContent').value.trim();
+      const msgEl = document.getElementById('noticePostMsg');
+
+      if (!title || !content) {
+        msgEl.textContent = '件名と連絡内容を入力してください。';
+        msgEl.classList.add('err');
+        return;
+      }
+
+      msgEl.classList.remove('err');
+      msgEl.textContent = '投稿・通知送信中...';
+
+      const res = await apiPost({
+        action: 'postNotice',
+        password: captainPassword,
+        title,
+        content
+      });
+
+      if (res.ok) {
+        document.getElementById('noticeTitle').value = '';
+        document.getElementById('noticeContent').value = '';
+        msgEl.textContent = '連絡を投稿し、部員へPush通知を送信しました。';
+        renderNotices(res.notices);
+      } else {
+        msgEl.textContent = res.error || '投稿に失敗しました。';
+        msgEl.classList.add('err');
+      }
+    });
+
+    document.getElementById('enablePushBtn').addEventListener('click', async () => {
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          alert('このブラウザはWeb Push通知に対応していません。iPhoneの場合はSafariで「ホーム画面に追加」してから開いてください。');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          alert('通知が許可されませんでした。');
+          return;
+        }
+        const reg = await navigator.serviceWorker.ready;
+        if (!VAPID_PUBLIC_KEY) {
+          alert('VAPID_PUBLIC_KEY を tennis.html に設定してください。');
+          return;
+        }
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+        const name = document.getElementById('memberName').value.trim() || localStorage.getItem(MEMBER_NAME_KEY) || '';
+        const role = captainPassword ? 'captain' : 'member';
+        const res = await apiPost({
+          action: 'subscribePush',
+          deviceId,
+          role,
+          name,
+          password: captainPassword,
+          subscription: sub
+        });
+        if (res.ok) {
+          alert(`Push通知をONにしました（区分: ${res.role === 'captain' ? '部長' : '部員'}）`);
+        }
+      } catch (err) {
+        alert('通知設定エラー: ' + err.message);
+      }
+    });
+
+    function showBanScreen() {
+      document.getElementById('appRoot').classList.add('hidden');
+      document.getElementById('banScreen').classList.remove('hidden');
+      document.getElementById('bannedDeviceIdText').textContent = deviceId;
+    }
+
+    async function initApp() {
+      const savedName = localStorage.getItem(MEMBER_NAME_KEY);
+      if (savedName) document.getElementById('memberName').value = savedName;
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+
+      const data = await apiGet({ action: 'init', deviceId });
+      if (!data.ok) {
+        document.getElementById('todayMeta').textContent = 'データ取得エラー';
+        return;
+      }
+      if (data.banned) {
+        showBanScreen();
+        return;
+      }
+
+      document.getElementById('todayMeta').textContent = `対象日: ${data.date}（JST）`;
+      renderAttendance(data.attendance);
+      renderNotices(data.notices);
+
+      const urlTab = new URLSearchParams(location.search).get('tab');
+      if (urlTab === 'notices') switchTab('notices');
+      if (captainPassword) await loadCaptainData();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
