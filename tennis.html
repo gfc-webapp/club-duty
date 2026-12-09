@@ -340,6 +340,9 @@
   </div>
 
   <script>
+    // GAS ウェブアプリ URL
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxNC47myj9REkD2alH6V2rRIIe5mu7994Lt4wwBWl6ulIG_vIEzii3qtP9z7JEcEcOQqg/exec';
+
     // 既存 index.html で使用している VAPID 公開鍵を設定してください
     const VAPID_PUBLIC_KEY = 'BLYaOiGhIHxqsJpmgPSXfxW72j56s84WFzF7M3aZeAOEXFDgeBxBExT3ouSd9IceqLpt5a-LjW4rwOH0RYlJtIs';
 
@@ -382,14 +385,14 @@
 
     async function apiGet(params) {
       const qs = new URLSearchParams(params).toString();
-      const res = await fetch('/api/gas?' + qs);
+      const res = await fetch(`${GAS_URL}?${qs}`);
       return res.json();
     }
 
     async function apiPost(body) {
-      const res = await fetch('/api/gas', {
+      const res = await fetch(GAS_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(body)
       });
       return res.json();
